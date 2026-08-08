@@ -1,0 +1,10 @@
+.env
+deploy/.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.db
+.idea/
+.vscode/
+uv.lock

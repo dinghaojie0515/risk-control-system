@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}规则管理{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>规则管理</h1>
+  <p class="sub">管理员可新建、启停与删除。若规则已有命中记录，删除操作会改为停用，避免丢失审计轨迹。</p>
+</div>
+
+<div class="panel" id="adminPanel">
+  <h3>新建规则</h3>
+  <div class="grid">
+    <label>规则编码 <input id="r_code" placeholder="如 GRAY_CUSTOM_01" /></label>
+    <label>规则名称 <input id="r_name" placeholder="中文名称" /></label>
+    <label>风险层级
+      <select id="r_sev">
+        <option value="gray">灰区</option>
+        <option value="red">红线</option>
+        <option value="black">黑线</option>
+      </select>
+    </label>
+    <label>分值 <input id="r_score" type="number" value="10" /></label>
+    <label>优先级 <input id="r_pri" type="number" value="100" /></label>
+    <label>条件（JSON）
+      <input id="r_cond" value='{"field":"order_amount","op":">","value":99999}' />
+    </label>
+  </div>
+  <div class="row-actions">
+    <button id="btnCreate" type="button">创建规则</button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <h3>规则列表</h3>
+    <span class="hint">共 {{ rules|length }} 条</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>编码</th><th>名称</th><th>层级</th><th>状态</th>
+          <th>分值</th><th>命中次数</th><th>条件</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rules %}
+        <tr>
+          <td class="mono">{{ r.rule_code }}</td>
+          <td>{{ r.rule_name }}</td>
+          <td><span class="tag {{ r.severity }}">{{ cn(L_SEVERITY, r.severity) }}</span></td>
+          <td>{{ cn(L_RULE_STATUS, r.rule_status) }}</td>
+          <td>{{ r.score }}</td>
+          <td>{{ r.hit_count }}</td>
+          <td><code>{{ r.condition_json }}</code></td>
+          <td class="row-actions" style="margin:0">
+            <button type="button" class="secondary btn-toggle" data-id="{{ r.id }}" data-status="{{ r.rule_status }}">
+              {% if r.rule_status == 'enabled' %}停用{% else %}启用{% endif %}
+            </button>
+            <button type="button" class="danger btn-del" data-id="{{ r.id }}">删除</button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty">暂无规则，请先执行种子数据</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("btnCreate").onclick = async () => {
+  try {
+    await api("/api/risk/rules", {
+      method: "POST",
+      body: JSON.stringify({
+        rule_code: document.getElementById("r_code").value,
+        rule_name: document.getElementById("r_name").value,
+        severity: document.getElementById("r_sev").value,
+        score: Number(document.getElementById("r_score").value),
+        priority: Number(document.getElementById("r_pri").value),
+        condition_json: JSON.parse(document.getElementById("r_cond").value),
+      })
+    });
+    location.reload();
+  } catch (e) { alert(e.message); }
+};
+document.querySelectorAll(".btn-toggle").forEach(btn => {
+  btn.onclick = async () => {
+    const next = btn.dataset.status === "enabled" ? "disabled" : "enabled";
+    try {
+      await api(`/api/risk/rules/${btn.dataset.id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ rule_status: next })
+      });
+      location.reload();
+    } catch (e) { alert(e.message); }
+  };
+});
+document.querySelectorAll(".btn-del").forEach(btn => {
+  btn.onclick = async () => {
+    if (!confirm("确认删除？若已有命中记录，将仅停用该规则。")) return;
+    try {
+      const r = await api("/api/risk/rules/delete", {
+        method: "POST",
+        body: JSON.stringify({ rule_ids: [Number(btn.dataset.id)] })
+      });
+      const msg = [];
+      if (r.deleted?.length) msg.push(`已删除 ${r.deleted.length} 条`);
+      if (r.disabled?.length) msg.push(`已停用 ${r.disabled.length} 条（存在命中）`);
+      alert(msg.join("；") || "处理完成");
+      location.reload();
+    } catch (e) { alert(e.message); }
+  };
+});
+</script>
+{% endblock %}

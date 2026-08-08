@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}案件 #{{ case.case_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>案件 #{{ case.case_id }}</h1>
+  <p class="sub">
+    状态 {{ cn(L_CASE, case.case_status) }} ·
+    用户 <span class="mono">{{ case.user_id }}</span> ·
+    订单 <span class="mono">{{ case.order_id or '—' }}</span>
+  </p>
+</div>
+
+<div class="panel">
+  <h3>评估结果</h3>
+  <div class="result-summary">
+    <div class="cell"><span>风险分数</span><strong>{{ case.assessment.risk_score }}</strong></div>
+    <div class="cell"><span>风险等级</span><strong><span class="tag {{ case.assessment.risk_level }}">{{ cn(L_RISK, case.assessment.risk_level) }}</span></strong></div>
+    <div class="cell"><span>系统建议</span><strong><span class="tag {% if case.assessment.decision=='pass' %}ok{% elif case.assessment.decision=='reject' %}bad{% else %}warn{% endif %}">{{ cn(L_DECISION, case.assessment.decision) }}</span></strong></div>
+    <div class="cell"><span>决策来源</span><strong>{{ cn(L_SOURCE, case.assessment.decision_source) }}</strong></div>
+  </div>
+  <p class="hint" style="margin-top:0.8rem">
+    来源编号 {{ case.assessment.source_id or '—' }} ·
+    事件类型 {{ cn(L_EVENT, case.assessment.event_type) }}
+  </p>
+</div>
+
+<div class="panel">
+  <h3>命中规则</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>编码</th><th>名称</th><th>层级</th><th>分值</th><th>原因</th></tr></thead>
+      <tbody>
+        {% for h in case.rule_hits %}
+        <tr>
+          <td class="mono">{{ h.rule_code }}</td>
+          <td>{{ h.rule_name }}</td>
+          <td><span class="tag {{ h.severity }}">{{ cn(L_SEVERITY, h.severity) }}</span></td>
+          <td>{{ h.hit_score }}</td>
+          <td>{{ h.hit_message }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">无命中规则</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>特征快照</h3>
+  <div class="kv-grid">
+    {% for k, v in case.feature_snapshot.items() %}
+    <div class="kv">
+      <b>{{ L_FEATURE.get(k, k) }}</b>
+      {% if v is sameas true %}是{% elif v is sameas false %}否{% else %}{{ v }}{% endif %}
+    </div>
+    {% else %}
+    <div class="empty">暂无特征</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="panel">
+  <h3>人工审核</h3>
+  <p id="reviewHint" class="hint">仅审核员可提交通过/拒绝；管理员请切换右上角角色。</p>
+  <label style="max-width:480px">审核备注
+    <input id="remark" placeholder="可选，写入审核日志" />
+  </label>
+  <div class="row-actions">
+    <button type="button" id="btnApprove">通过放行</button>
+    <button type="button" id="btnReject" class="danger">确认拒绝</button>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>审核日志</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>备注</th></tr></thead>
+      <tbody>
+        {% for lg in case.review_logs %}
+        <tr>
+          <td>{{ lg.created_at }}</td>
+          <td>{{ lg.operator_id }}</td>
+          <td>{{ cn(L_ACTION, lg.action_type) }}</td>
+          <td>{{ lg.action_remark or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="empty">暂无日志</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const caseId = {{ case.case_id }};
+const terminal = {{ 'true' if case.case_status in ['approved','rejected','resolved'] else 'false' }};
+function syncReviewUI() {
+  const role = getRole();
+  const can = role === "reviewer" && !terminal;
+  document.getElementById("btnApprove").disabled = !can;
+  document.getElementById("btnReject").disabled = !can;
+  document.getElementById("reviewHint").textContent = can
+    ? "当前为审核员，可以提交结论。"
+    : (terminal ? "该案件已终态，不可再改结论。" : "当前角色不可审核，请切换为「审核员」。");
+}
+syncReviewUI();
+document.getElementById("roleSelect").addEventListener("change", syncReviewUI);
+
+async function review(result) {
+  try {
+    await api("/api/risk/cases/review", {
+      method: "POST",
+      headers: { "X-Operator": "reviewer_demo" },
+      body: JSON.stringify({
+        case_id: caseId,
+        review_result: result,
+        review_remark: document.getElementById("remark").value || null
+      })
+    });
+    location.reload();
+  } catch (e) { alert(e.message); }
+}
+document.getElementById("btnApprove").onclick = () => review("approved");
+document.getElementById("btnReject").onclick = () => review("rejected");
+</script>
+{% endblock %}

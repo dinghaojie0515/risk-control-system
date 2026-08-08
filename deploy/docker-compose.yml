@@ -1,0 +1,27 @@
+# 电商风险控制 — 仅部署 PostgreSQL（设计 v1.1）
+# 用法：复制 .env.example 为 .env 后执行 docker compose up -d
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: risk-postgres
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-risk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env 中设置 POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-risk_control}
+    ports:
+      # 生产建议改为 "127.0.0.1:5432:5432" 或仅内网，再经安全组限制
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}案件审核{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>案件审核</h1>
+  <p class="sub">高风险、拒绝与人工复核会自动建案。仅审核员可提交通过/拒绝结论。</p>
+</div>
+
+<div class="chips">
+  <a class="chip {% if status=='todo' %}active{% endif %}" href="/ui/cases?status=todo">待办</a>
+  <a class="chip {% if status=='pending' %}active{% endif %}" href="/ui/cases?status=pending">待审核</a>
+  <a class="chip {% if status=='approved' %}active{% endif %}" href="/ui/cases?status=approved">已通过</a>
+  <a class="chip {% if status=='rejected' %}active{% endif %}" href="/ui/cases?status=rejected">已拒绝</a>
+  <a class="chip {% if not status %}active{% endif %}" href="/ui/cases?status=">全部</a>
+</div>
+
+<div class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>案件号</th><th>状态</th><th>风险等级</th><th>分数</th>
+          <th>用户</th><th>订单</th><th>系统建议</th><th>创建时间</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cases %}
+        <tr>
+          <td><a href="/ui/cases/{{ c.case_id }}">#{{ c.case_id }}</a></td>
+          <td>{{ cn(L_CASE, c.case_status) }}</td>
+          <td><span class="tag {{ c.risk_level }}">{{ cn(L_RISK, c.risk_level) }}</span></td>
+          <td>{{ c.risk_score }}</td>
+          <td class="mono">{{ c.user_id }}</td>
+          <td class="mono">{{ c.order_id or '—' }}</td>
+          <td><span class="tag {% if c.decision=='pass' %}ok{% elif c.decision=='reject' %}bad{% else %}warn{% endif %}">{{ cn(L_DECISION, c.decision) }}</span></td>
+          <td>{{ c.created_at }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty">暂无案件</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

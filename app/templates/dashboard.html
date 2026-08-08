@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}运营看板{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>运营看板</h1>
+  <p class="sub">汇总检查量、高风险占比、黑名单命中与规则排行，支持演示复盘。</p>
+</div>
+
+<div class="stats">
+  <div class="stat"><span>事件总数</span><b>{{ data.event_count }}</b></div>
+  <div class="stat"><span>评估总数</span><b>{{ data.assessment_count }}</b></div>
+  <div class="stat"><span>高风险数</span><b>{{ data.high_risk_count }}</b></div>
+  <div class="stat"><span>高风险占比</span><b>{{ (((data.high_risk_ratio or 0) * 100) | round(1)) }}%</b></div>
+  <div class="stat"><span>黑名单命中</span><b>{{ data.blacklist_hit_count }}</b></div>
+</div>
+
+<div class="panel" style="margin-top:1rem">
+  <h3>规则命中排行</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>编码</th><th>名称</th><th>层级</th><th>累计命中</th><th>记录命中</th></tr>
+      </thead>
+      <tbody>
+        {% for r in data.top_rules %}
+        <tr>
+          <td class="mono">{{ r.rule_code }}</td>
+          <td>{{ r.rule_name }}</td>
+          <td><span class="tag {{ r.severity }}">{{ cn(L_SEVERITY, r.severity) }}</span></td>
+          <td>{{ r.hit_count }}</td>
+          <td>{{ r.recorded_hits }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">暂无数据</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>近七日事件趋势</h3>
+  {% set counts = data.event_trend_7d|map(attribute='count')|list %}
+  {% set max_c = (counts|max) if counts else 1 %}
+  {% if max_c == 0 %}{% set max_c = 1 %}{% endif %}
+  <div class="trend-bars">
+    {% for d in data.event_trend_7d %}
+    <div class="trend-row">
+      <span>{{ d.date }}</span>
+      <div class="bar"><i style="width: {{ (d.count / max_c * 100)|round(1) }}%"></i></div>
+      <strong>{{ d.count }}</strong>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

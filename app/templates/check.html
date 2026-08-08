@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}风险检查{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>风险检查</h1>
+  <p class="sub">填写业务信息后提交。若重复使用同一「来源编号」，系统会直接返回上次结果，不会重复计分。</p>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <h3>检查表单</h3>
+    <span class="hint">演示建议填齐金额、地址与 IP</span>
+  </div>
+  <form id="checkForm" class="grid">
+    <label>事件类型
+      <select name="event_type">
+        <option value="order_create">下单</option>
+        <option value="order_pay">支付</option>
+        <option value="after_sale_apply">售后申请</option>
+        <option value="logistics_complaint">物流投诉</option>
+      </select>
+    </label>
+    <label>来源编号
+      <input name="source_id" id="sourceId" required placeholder="每次检查请换新编号" />
+    </label>
+    <label>用户编号
+      <input name="user_id" value="demo_user" required />
+    </label>
+    <label>订单编号
+      <input name="order_id" id="orderId" />
+    </label>
+    <label>订单金额（元）
+      <input name="amount" type="number" step="0.01" value="199" />
+    </label>
+    <label>商品件数
+      <input name="item_count" type="number" value="1" />
+    </label>
+    <label>优惠金额（元）
+      <input name="discount" type="number" step="0.01" value="0" />
+    </label>
+    <label>支付方式
+      <select name="payment_method">
+        <option value="alipay">支付宝</option>
+        <option value="wechat">微信支付</option>
+        <option value="credit_card">信用卡</option>
+        <option value="cod">货到付款</option>
+        <option value="other">其他</option>
+      </select>
+    </label>
+    <label>IP 地址
+      <input name="ip" value="198.51.100.10" />
+    </label>
+    <label>收货地址
+      <input name="address_text" value="上海市浦东新区演示路 1 号" />
+    </label>
+    <label>订单备注
+      <input name="note" value="" placeholder="可选" />
+    </label>
+  </form>
+  <div class="row-actions">
+    <button type="button" id="btnNewId" class="secondary">换新编号</button>
+    <button type="button" id="btnSubmit">提交检查</button>
+    <button type="button" id="btnDemoBad" class="ghost">演示：黑名单用户</button>
+    <button type="button" id="btnDemoGray" class="ghost">演示：灰区场景</button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <h3>检查结果</h3>
+  </div>
+  <div id="result" class="hint">尚未提交，结果将展示在这里。</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function fillIds() {
+  document.getElementById("sourceId").value = uid("src");
+  document.getElementById("orderId").value = uid("ord");
+}
+fillIds();
+document.getElementById("btnNewId").onclick = fillIds;
+
+document.getElementById("btnDemoBad").onclick = () => {
+  fillIds();
+  const f = document.getElementById("checkForm");
+  f.user_id.value = "bad_user_001";
+  f.amount.value = "199";
+  f.payment_method.value = "alipay";
+  f.ip.value = "198.51.100.10";
+  f.address_text.value = "北京市朝阳区正常路 1 号";
+};
+
+document.getElementById("btnDemoGray").onclick = () => {
+  fillIds();
+  const f = document.getElementById("checkForm");
+  f.user_id.value = "gray_user_001";
+  f.amount.value = "500";
+  f.payment_method.value = "cod";
+  f.ip.value = "198.51.100.30";
+  f.address_text.value = "广州市天河区测试路 3 号";
+};
+
+document.getElementById("btnSubmit").onclick = async () => {
+  const f = document.getElementById("checkForm");
+  const fd = new FormData(f);
+  const body = {
+    event_type: fd.get("event_type"),
+    source_id: fd.get("source_id"),
+    user_id: fd.get("user_id"),
+    order_id: fd.get("order_id") || null,
+    payload: {
+      amount: Number(fd.get("amount")),
+      item_count: Number(fd.get("item_count")),
+      discount: Number(fd.get("discount")),
+      payment_method: fd.get("payment_method"),
+      ip: fd.get("ip"),
+      address_text: fd.get("address_text"),
+      note: fd.get("note") || null,
+    }
+  };
+  const el = document.getElementById("result");
+  el.innerHTML = `<p class="hint">正在检查…</p>`;
+  try {
+    const data = await api("/api/risk/check", { method: "POST", body: JSON.stringify(body) });
+    el.innerHTML = renderCheckResult(data);
+  } catch (e) {
+    el.innerHTML = `<p class="hint" style="color:var(--danger)">检查失败：${escapeHtml(e.message)}</p>`;
+  }
+};
+</script>
+{% endblock %}

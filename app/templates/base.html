@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}电商风控台{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a href="/ui">风控台 <small>电商风险控制</small></a>
+    </div>
+    <nav>
+      <a href="/ui/check" data-nav="/ui/check">风险检查</a>
+      <a href="/ui/rules" data-nav="/ui/rules">规则管理</a>
+      <a href="/ui/cases" data-nav="/ui/cases">案件审核</a>
+      <a href="/ui/blacklist" data-nav="/ui/blacklist">黑名单</a>
+      <a href="/ui/profile" data-nav="/ui/profile">用户画像</a>
+      <a href="/ui/dashboard" data-nav="/ui/dashboard">运营看板</a>
+    </nav>
+    <div class="role-box">
+      <span>当前角色</span>
+      <select id="roleSelect" aria-label="切换角色">
+        <option value="admin" {% if role=='admin' %}selected{% endif %}>管理员</option>
+        <option value="reviewer" {% if role=='reviewer' %}selected{% endif %}>审核员</option>
+        <option value="viewer" {% if role=='viewer' %}selected{% endif %}>查看人</option>
+      </select>
+    </div>
+  </header>
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+  <script src="/static/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

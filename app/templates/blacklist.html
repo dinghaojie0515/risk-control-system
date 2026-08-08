@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}黑名单{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>黑名单</h1>
+  <p class="sub">用户编号、地址关键词、IP 地址会实时参与特征计算并由红线规则拦截；设备编号本期仅预留。</p>
+</div>
+
+<div class="panel">
+  <h3>新增名单</h3>
+  <div class="grid">
+    <label>名单类型
+      <select id="b_type">
+        <option value="user_id">用户编号</option>
+        <option value="address_keyword">地址关键词</option>
+        <option value="ip_address">IP 地址</option>
+        <option value="device_id">设备编号（预留）</option>
+      </select>
+    </label>
+    <label>名单值 <input id="b_value" placeholder="按类型填写用户号 / 关键词 / IP" /></label>
+    <label>备注 <input id="b_remark" placeholder="可选" /></label>
+  </div>
+  <div class="row-actions">
+    <button type="button" id="btnAdd">新增</button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <h3>名单列表</h3>
+    <span class="hint">共 {{ items|length }} 条</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>编号</th><th>类型</th><th>值</th><th>备注</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+        {% for b in items %}
+        <tr>
+          <td>{{ b.id }}</td>
+          <td>{{ cn(L_BL_TYPE, b.blacklist_type) }}</td>
+          <td class="mono">{{ b.blacklist_value }}</td>
+          <td>{{ b.remark or '—' }}</td>
+          <td>{{ cn(L_BL_STATUS, b.status) }}</td>
+          <td><button type="button" class="danger btn-del" data-id="{{ b.id }}">删除</button></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty">暂无名单</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("btnAdd").onclick = async () => {
+  try {
+    await api("/api/risk/blacklist", {
+      method: "POST",
+      body: JSON.stringify({
+        blacklist_type: document.getElementById("b_type").value,
+        blacklist_value: document.getElementById("b_value").value,
+        remark: document.getElementById("b_remark").value || null
+      })
+    });
+    location.reload();
+  } catch (e) { alert(e.message); }
+};
+document.querySelectorAll(".btn-del").forEach(btn => {
+  btn.onclick = async () => {
+    if (!confirm("确认删除该名单？")) return;
+    try {
+      await api("/api/risk/blacklist/delete", {
+        method: "POST",
+        body: JSON.stringify({ blacklist_ids: [Number(btn.dataset.id)] })
+      });
+      location.reload();
+    } catch (e) { alert(e.message); }
+  };
+});
+</script>
+{% endblock %}

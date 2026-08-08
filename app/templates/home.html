@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}首页 · 电商风控台{% endblock %}
+{% block content %}
+<section class="home-hero">
+  <h1>电商风险控制系统</h1>
+  <p>先用红黑线硬拦截，灰区再交大模型审议，必要时转人工复核。面向运营与审核的日常工作台。</p>
+  <div class="flow">
+    <span>① 特征计算</span>
+    <span>② 红黑线否决</span>
+    <span>③ 灰区模型审议</span>
+    <span>④ 人工复核</span>
+  </div>
+</section>
+
+<div class="entry-grid">
+  <a class="entry" href="/ui/check">
+    <div class="idx">01</div>
+    <h3>风险检查</h3>
+    <p>模拟下单、支付、售后、物流投诉，即时查看评分、命中与建案结果。</p>
+    <div class="go">开始检查 →</div>
+  </a>
+  <a class="entry" href="/ui/rules">
+    <div class="idx">02</div>
+    <h3>规则管理</h3>
+    <p>维护红线、黑线与灰区规则，支持启停；有命中记录时删除将自动改为停用。</p>
+    <div class="go">管理规则 →</div>
+  </a>
+  <a class="entry" href="/ui/cases">
+    <div class="idx">03</div>
+    <h3>案件审核</h3>
+    <p>审核员专审；管理员可查阅详情，但不能代替审核提交结论。</p>
+    <div class="go">进入工作台 →</div>
+  </a>
+  <a class="entry" href="/ui/dashboard">
+    <div class="idx">04</div>
+    <h3>运营看板</h3>
+    <p>事件量、高风险占比、黑名单命中与近七日趋势，便于回看演示效果。</p>
+    <div class="go">查看看板 →</div>
+  </a>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}用户画像{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>用户画像</h1>
+  <p class="sub">按用户编号回查历史事件、评估与案件，便于演示链路复盘。</p>
+</div>
+
+<form class="panel" method="get" action="/ui/profile">
+  <div class="grid" style="grid-template-columns: 1fr auto; align-items: end;">
+    <label>用户编号
+      <input name="user_id" value="{{ user_id }}" placeholder="例如 bad_user_001" />
+    </label>
+    <button type="submit">查询</button>
+  </div>
+</form>
+
+{% if profile %}
+<div class="stats">
+  <div class="stat"><span>事件数</span><b>{{ profile.event_count }}</b></div>
+  <div class="stat"><span>评估数</span><b>{{ profile.assessment_count }}</b></div>
+  <div class="stat"><span>高风险</span><b>{{ profile.high_risk_count }}</b></div>
+  <div class="stat"><span>拒绝次数</span><b>{{ profile.reject_count }}</b></div>
+  <div class="stat"><span>案件数</span><b>{{ profile.case_count }}</b></div>
+</div>
+
+<div class="panel" style="margin-top:1rem">
+  <h3>最近事件</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>来源编号</th><th>事件</th><th>订单</th><th>建议</th><th>等级</th><th>分数</th><th>时间</th></tr></thead>
+      <tbody>
+        {% for e in profile.recent_events %}
+        <tr>
+          <td class="mono">{{ e.source_id }}</td>
+          <td>{{ cn(L_EVENT, e.event_type) }}</td>
+          <td class="mono">{{ e.order_id or '—' }}</td>
+          <td>{{ cn(L_DECISION, e.decision) }}</td>
+          <td><span class="tag {{ e.risk_level }}">{{ cn(L_RISK, e.risk_level) }}</span></td>
+          <td>{{ e.risk_score if e.risk_score is not none else '—' }}</td>
+          <td>{{ e.created_at }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty">暂无事件</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>最近案件</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>案件号</th><th>状态</th><th>审核结论</th><th>创建时间</th></tr></thead>
+      <tbody>
+        {% for c in profile.recent_cases %}
+        <tr>
+          <td><a href="/ui/cases/{{ c.case_id }}">#{{ c.case_id }}</a></td>
+          <td>{{ cn(L_CASE, c.case_status) }}</td>
+          <td>{{ cn(L_CASE, c.review_result) if c.review_result else '—' }}</td>
+          <td>{{ c.created_at }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="empty">暂无案件</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% elif user_id %}
+<div class="panel"><p class="empty">未找到该用户相关数据</p></div>
+{% endif %}
+{% endblock %}
