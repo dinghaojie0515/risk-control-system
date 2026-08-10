@@ -27,7 +27,6 @@
 ```text
 app/                 # 应用代码（路由 / 服务 / 模板）
 deploy/              # Postgres Compose 与建表脚本
-docs/                # 设计与实现文档
 scripts/e2e_demo.py  # 端到端验收脚本
 seed_data.py         # 种子规则与演示黑名单
 运行演示图/           # 界面截图
@@ -116,11 +115,6 @@ python scripts\e2e_demo.py
 | GET/POST | `/api/risk/blacklist` | 黑名单（写：管理员） |
 | GET | `/api/risk/users/{user_id}/profile` | 用户画像 |
 | GET | `/api/risk/dashboard` | 运营看板 |
-
-## 文档
-
-- [项目设计](docs/项目设计.md)  
-- [项目实现](docs/项目实现.md)  
 
 ## 许可
 
